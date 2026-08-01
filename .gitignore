@@ -1,0 +1,6 @@
+/target
+/circos
+test_output.svg
+perf.data
+perf.data.old
+*.png

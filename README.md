@@ -2,6 +2,7 @@
 
 A pure Rust implementation of [Circos](http://circos.ca/), the circular data visualization tool originally written in Perl. Produces publication-quality circular plots of genomic data and annotations.
 
+* 2026-08-01: CI added, benchmarks updated
 * 2026-05-16: New audit round. More testing needed but possibly complete. Be vigilant for translation bugs
 
 ## This is an LLM-mediated faithful (hopefully) translation, not the original code! 
@@ -131,21 +132,23 @@ circos-rs = { version = "0.1", default-features = false }
 
 ## Benchmarks
 
-Speed comparison against the original Perl Circos v0.53 (PNG output, release build, median of 5 runs):
+Speed comparison against the original Perl Circos baseline (PNG output, release build, median of 5 runs, rerun 2026-07-14):
+
+Original benchmark baseline: vendored original Circos v0.52, as reported by `circos/README`, run with `/usr/bin/perl` and the local `GD::Polyline` module path.
 
 | Tutorial | Perl | Rust 1T | Rust MT | ST speedup | MT speedup |
 |----------|-----:|--------:|--------:|-----------:|-----------:|
-| 2/2 (24 chr, bands, ticks) | 1.13s | 0.36s | 0.36s | 3.1x | 3.1x |
-| 5/5 (3 chr, 1989 links) | 13.71s | 1.71s | 1.26s | 8.0x | 10.9x |
-| 6/6 (1 chr, text labels) | 0.74s | 0.14s | 0.14s | 5.3x | 5.3x |
+| 2/2 (24 chr, bands, ticks) | 1.09s | 0.29s | 0.29s | 3.8x | 3.8x |
+| 5/5 (3 chr, 1989 links) | 12.32s | 1.35s | 0.95s | 9.1x | 13.0x |
+| 6/6 (1 chr, text labels) | 0.71s | 0.10s | 0.09s | 7.1x | 7.9x |
 
 RSS comparison for the same cases (`/usr/bin/time -v`, maximum resident set size). The RSS ratio is Perl RSS divided by Rust RSS, so larger values mean Rust used less memory.
 
 | Tutorial | Perl RSS | Rust 1T RSS | Rust MT RSS | 1T RSS ratio | MT RSS ratio |
 |----------|---------:|------------:|------------:|-------------:|-------------:|
-| 2/2 (24 chr, bands, ticks) | 100,480 KB | 81,468 KB | 81,468 KB | 1.23x | 1.23x |
-| 5/5 (3 chr, 1989 links) | 149,760 KB | 114,692 KB | 122,056 KB | 1.31x | 1.23x |
-| 6/6 (1 chr, text labels) | 60,800 KB | 78,720 KB | 78,720 KB | 0.77x | 0.77x |
+| 2/2 (24 chr, bands, ticks) | 100,480 KB | 81,152 KB | 81,468 KB | 1.24x | 1.23x |
+| 5/5 (3 chr, 1989 links) | 148,128 KB | 115,016 KB | 118,212 KB | 1.29x | 1.25x |
+| 6/6 (1 chr, text labels) | 60,800 KB | 78,400 KB | 78,720 KB | 0.78x | 0.77x |
 
 Multithreading (via rayon) parallelizes link SVG generation. The benefit is largest for link-heavy plots. PNG rasterization (resvg/tiny-skia) is single-threaded and dominates for simpler plots.
 
