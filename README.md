@@ -171,60 +171,20 @@ was also busy with other work, 2026-12-29.
 
 Both programs use a single thread.
 
-## Supported Configuration
+## Documentation
 
-The configuration format is compatible with the original Perl Circos. Key blocks supported:
+Configuration and data files are those of Circos, so its documentation applies:
 
-- `<image>` - Output dimensions, background color, angle offset
-- `<ideogram>` - Chromosome appearance (thickness, colors, labels, bands)
-- `<ticks>` - Scale marks and labels with multiple tick definitions
-- `<links>` - Bezier curve connections with `<rules>` for conditional styling
-- `<plots>` - Data tracks (histogram, heatmap, scatter, line, text, tile, connector)
-- `<highlights>` - Background highlight regions
-- `<colors>` / `<fonts>` - Style definitions
+* [Quick guide](https://circos.ca/documentation/tutorials/quick_guide) and
+  [all tutorials](https://circos.ca/documentation/tutorials)
+* [Configuration files](https://circos.ca/documentation/tutorials/configuration/configuration_files) and the
+  [parameter reference](https://circos.ca/documentation/tutorials/reference)
+* [Data files](https://circos.ca/documentation/tutorials/configuration/data_files) and
+  [karyotypes](https://circos.ca/documentation/tutorials/ideograms/karyotypes)
+* [Rules](https://circos.ca/documentation/tutorials/links/rules1)
 
-## Data File Formats
-
-### Karyotype
-```
-chr - hs1 1 0 247249719 green
-band hs1 p36.33 p36.33 0 2300000 gneg
-```
-
-### Links
-```
-linkid chr1 start1 end1
-linkid chr2 start2 end2
-```
-
-### Plots (histogram, scatter, etc.)
-```
-chr start end value [options]
-```
-
-### Highlights
-```
-chr start end [options]
-```
-
-### Text
-```
-chr start end label [options]
-```
-
-Options are comma-separated key=value pairs: `color=red,thickness=2`
-
-## Rule Expressions
-
-Expressions use the syntax of current Circos versions:
-```
-condition = var(interchr) && var(chr1) eq "hs2" && var(size1) > 40Mb
-```
-
-They are evaluated by a built-in interpreter for a subset of Perl that has no access to files or
-other programs.
-
-Unit suffixes: `kb`, `Mb`, `Gb`
+Expressions in rules are evaluated by a built-in interpreter for a subset of Perl that has no access to
+files or other programs. [DEVIATIONS.md](DEVIATIONS.md) lists what it does not support.
 
 ## Cite
 

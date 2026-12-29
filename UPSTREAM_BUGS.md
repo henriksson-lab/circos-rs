@@ -47,6 +47,8 @@ Choices that are not corrections of bugs are in [DEVIATIONS.md](DEVIATIONS.md).
 - If several neighboring chromosomes are both broken and reversed, they changed places.
 - Several regions of a chromosome with tags, as in `chromosomes = a:0-60,80-);b;c[x]:0-10;c[y]:30-45`, were
   drawn out of order and with gaps missing if there was no `chromosomes_order`.
+- The same happened if `chromosomes_breaks` has a chromosome that is not in `chromosomes`, with
+  `chromosomes_display_default = no`.
 - `chromosomes_reverse = -tag` and the singular `chromosome_reverse` had no effect.
 - With `relative_scale_spacing = mode`, scales were compared as text, so `0.5` and `0.50` were
   different.
