@@ -1,0 +1,34 @@
+//! Translation of upstream `lib/Circos.pm` and `lib/Circos/*.pm`; one module per upstream
+//! package, with the large `Circos.pm` split by topic. Function names follow upstream.
+pub(crate) mod colors;
+pub(crate) mod colorspace;
+pub(crate) mod configuration;
+pub(crate) mod constants;
+pub(crate) mod ctx;
+pub(crate) mod datapoint;
+pub(crate) mod debug;
+pub(crate) mod division;
+pub(crate) mod draw;
+pub(crate) mod error;
+pub(crate) mod error_table;
+pub(crate) mod expression;
+pub(crate) mod font;
+pub(crate) mod geometry;
+pub(crate) mod heatmap;
+pub(crate) mod highlight;
+pub(crate) mod ideogram;
+pub(crate) mod io;
+pub(crate) mod karyotype;
+pub(crate) mod layout;
+pub(crate) mod links;
+pub(crate) mod plots;
+pub(crate) mod rule;
+pub(crate) mod run;
+pub(crate) mod svg;
+pub(crate) mod text;
+pub(crate) mod text_track;
+pub(crate) mod ticks;
+pub(crate) mod track;
+pub(crate) mod unit;
+pub(crate) mod url;
+pub(crate) mod utils;

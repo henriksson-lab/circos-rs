@@ -1,31 +1,36 @@
 [package]
 name = "circos-rs"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
+rust-version = "1.88"
 description = "Circos - circular data visualization, ported from Perl to Rust"
-license = "MIT"
+license = "GPL-2.0-or-later"
 repository = "https://github.com/henriksson-lab/circos-rs"
 keywords = ["circos", "genomics", "visualization", "bioinformatics", "svg"]
 categories = ["science", "visualization", "command-line-utilities"]
 include = [
     "src/**/*",
+    "assets/**/*",
+    "tests/**/*",
     "Cargo.toml",
     "README.md",
+    "DEVIATIONS.md",
+    "UPSTREAM_BUGS.md",
     "LICENSE",
 ]
 
 [features]
 default = ["cli"]
-cli = ["clap"]
+# The command line program. It needs no extra dependencies.
+cli = []
 
 [dependencies]
-clap = { version = "4", features = ["derive"], optional = true }
-fontdue = "0.9"
-rayon = "1"
+fancy-regex = "0.14"
 regex = "1"
-resvg = "0.44"
-tiny-skia = "0.11"
-usvg = "0.44"
+png = "0.18"
+resvg = { version = "0.51", default-features = false, features = ["text", "raster-images"] }
+skrifa = { version = "0.50", default-features = false, features = ["std"] }
+smol_str = "0.3"
 
 [[bin]]
 name = "circos-rs"

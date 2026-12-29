@@ -2,6 +2,7 @@
 
 A pure Rust implementation of [Circos](http://circos.ca/), the circular data visualization tool originally written in Perl. Produces publication-quality circular plots of genomic data and annotations.
 
+* 2026-12-29: Version 0.2.0. Translated again from Circos 0.69-10 (was 0.52), with a new API. The license is now GPL, as upstream
 * 2026-08-01: CI added, benchmarks updated
 * 2026-05-16: New audit round. More testing needed but possibly complete. Be vigilant for translation bugs
 
@@ -17,12 +18,23 @@ A pure Rust implementation of [Circos](http://circos.ca/), the circular data vis
   * Behavior is not guaranteed to be the same as the original version. Be sure to specify the git commit hash of the Rust translation
   * If you like our translations, feel free to also cite [our preprint](https://doi.org/10.48550/arXiv.2608.13029)
 
+## Relation to the original
+
+This version follows Circos 0.69-10. Of the 94 images of the 0.67 tutorial collection that the original
+can draw, 87 have the same SVG elements, coordinates and colors, after correction of listed bugs of the
+original such as inverted transparency. The other seven differ for known reasons: more corrected bugs, or
+random numbers. PNG images are drawn from the SVG and not by GD, so they are similar but not identical.
+
+* [UPSTREAM_BUGS.md](UPSTREAM_BUGS.md): bugs of the original that are not reproduced
+* [DEVIATIONS.md](DEVIATIONS.md): other differences, and limits
+
 ## Features
 
 - **Config-compatible**: Reads the same Config::General format configuration files as the original Perl Circos
 - **Karyotype support**: Parses standard karyotype files with chromosome and cytogenetic band definitions
 - **SVG output**: High-quality scalable vector graphics output
 - **PNG output**: Rasterized output via resvg/tiny-skia
+- **Image maps**: HTML maps with links for the elements of the image
 - **Ideograms**: Circular chromosome display with cytogenetic bands, labels, and tick marks
 - **Links**: Bezier curve connections between genomic positions with rule-based styling
 - **Ribbons**: Filled bezier ribbon connections
@@ -48,27 +60,53 @@ cargo build --release
 
 ### Command Line
 
+The options are those of the original `circos` program (0.69-10). `circos-rs -help` lists them.
+
 ```bash
-# Generate SVG (default)
-circos-rs --conf circos.conf --outputdir /tmp --outputfile myplot
+# Files are named and placed as set in the <image> block of the configuration
+circos-rs -conf circos.conf
 
-# Generate SVG + PNG
-circos-rs --conf circos.conf --outputdir /tmp --outputfile myplot --png
+# Choose the output; SVG only
+circos-rs -conf circos.conf -outputdir /tmp -outputfile myplot -nopng
 
-# With chromosome filtering
-circos-rs --conf circos.conf --chromosomes "hs1;hs2;hs3"
+# Override configuration parameters
+circos-rs -conf circos.conf -param image/radius=500p -param "chromosomes=hs1;hs2;hs3"
+
+# Without -conf, circos.conf is searched for in and around the current directory
+circos-rs
 ```
+
+`etc/`, the fonts and the karyotypes of the Circos distribution are built in. Files with the same
+name on disk take precedence.
 
 ### As a Library (from config file)
 
 ```rust
 use std::path::Path;
 
-let svg = circos_rs::run(
-    Path::new("circos/tutorials/2/2/circos.conf"),
-).unwrap();
-std::fs::write("output.svg", svg).unwrap();
+let svg: String = circos_rs::run(Path::new("circos.conf"))?;
+std::fs::write("output.svg", svg)?;
 ```
+
+With options, in-memory files, PNG output and image map:
+
+```rust
+use circos_rs::{RunOptions, run_with_options};
+
+let mut options = RunOptions {
+    params: vec![("image/radius".into(), "500p".into())],
+    silent: true,
+    ..Default::default()
+};
+// Used where the configuration says "file = data/genes.txt"
+options.files.insert("data/genes.txt".into(), b"hs1 1000 2000 0.5\n".to_vec());
+
+let output = run_with_options(Some("circos.conf".as_ref()), &options)?;
+std::fs::write("output.svg", &output.svg)?;
+std::fs::write("output.png", output.render_png()?)?;
+```
+
+The library writes no files and has no global state, so plots can be drawn in several threads.
 
 ### As a Library (programmatic API, no files needed)
 
@@ -107,38 +145,31 @@ plot.add_highlight("chr1", 50_000_000, 80_000_000)
 plot.add_ticks(10_000_000.0, 8.0, true);
 
 // Render
-let svg: String = plot.render_svg();
-let png_bytes: Vec<u8> = plot.render_png().unwrap();
+let svg: String = plot.render_svg()?;
+let png_bytes: Vec<u8> = plot.render_png()?;
 ```
 
-### Library-only (no CLI dependency)
+### Library-only (without the command line program)
 
 ```toml
 [dependencies]
-circos-rs = { version = "0.1", default-features = false }
+circos-rs = { version = "0.2", default-features = false }
 ```
 
 ## Benchmarks
 
-Speed comparison against the original Perl Circos baseline (PNG output, release build, median of 5 runs, rerun 2026-07-14):
+CPU time (user + system) and peak memory for drawing SVG and PNG of four tutorials, compared with
+Circos 0.69-10 in Perl. Medians of 5 runs (Rust, release build) and 3 runs (Perl) on a Xeon Gold 6138 that
+was also busy with other work, 2026-12-29.
 
-Original benchmark baseline: vendored original Circos v0.52, as reported by `circos/README`, run with `/usr/bin/perl` and the local `GD::Polyline` module path.
+| Tutorial | Perl | Rust | Speedup | Perl memory | Rust memory |
+|----------|-----:|-----:|--------:|------------:|------------:|
+| 2/2 | 8.6 s | 1.05 s | 8.2x | 130 MB | 57 MB |
+| 5/5 (links) | 21.9 s | 4.2 s | 5.2x | 147 MB | 69 MB |
+| 6/6 (text) | 9.4 s | 0.84 s | 11x | 146 MB | 59 MB |
+| 8/6 | 14.6 s | 1.6 s | 9.0x | 138 MB | 61 MB |
 
-| Tutorial | Perl | Rust 1T | Rust MT | ST speedup | MT speedup |
-|----------|-----:|--------:|--------:|-----------:|-----------:|
-| 2/2 (24 chr, bands, ticks) | 1.09s | 0.29s | 0.29s | 3.8x | 3.8x |
-| 5/5 (3 chr, 1989 links) | 12.32s | 1.35s | 0.95s | 9.1x | 13.0x |
-| 6/6 (1 chr, text labels) | 0.71s | 0.10s | 0.09s | 7.1x | 7.9x |
-
-RSS comparison for the same cases (`/usr/bin/time -v`, maximum resident set size). The RSS ratio is Perl RSS divided by Rust RSS, so larger values mean Rust used less memory.
-
-| Tutorial | Perl RSS | Rust 1T RSS | Rust MT RSS | 1T RSS ratio | MT RSS ratio |
-|----------|---------:|------------:|------------:|-------------:|-------------:|
-| 2/2 (24 chr, bands, ticks) | 100,480 KB | 81,152 KB | 81,468 KB | 1.24x | 1.23x |
-| 5/5 (3 chr, 1989 links) | 148,128 KB | 115,016 KB | 118,212 KB | 1.29x | 1.25x |
-| 6/6 (1 chr, text labels) | 60,800 KB | 78,400 KB | 78,720 KB | 0.78x | 0.77x |
-
-Multithreading (via rayon) parallelizes link SVG generation. The benefit is largest for link-heavy plots. PNG rasterization (resvg/tiny-skia) is single-threaded and dominates for simpler plots.
+Both programs use a single thread.
 
 ## Supported Configuration
 
@@ -185,17 +216,15 @@ Options are comma-separated key=value pairs: `color=red,thickness=2`
 
 ## Rule Expressions
 
-Rules support variable substitution and evaluation:
+Expressions use the syntax of current Circos versions:
 ```
-condition = _INTERCHR_ && _CHR1_ eq "hs2" && _SIZE1_ > 40Mb
+condition = var(interchr) && var(chr1) eq "hs2" && var(size1) > 40Mb
 ```
 
-Supported variables: `_CHR_`, `_START_`, `_END_`, `_SIZE_`, `_INTERCHR_`, `_INTRACHR_` (with numeric suffixes for multi-point data).
-
-Supported functions: `max()`, `min()`, `abs()`
+They are evaluated by a built-in interpreter for a subset of Perl that has no access to files or
+other programs.
 
 Unit suffixes: `kb`, `Mb`, `Gb`
-
 
 ## Cite
 
@@ -209,3 +238,7 @@ but if you link to our Git repository, for reproducibility, it is better that yo
 In addition, we appreciate if you cite the paper below describing the translation approach. If for some reason you struggle with journal citation limits, please prioritizing citing the original software over our translation paper.
 
 > Johan Henriksson. Static analysis-guided agentic AI translation enables Rust as a full stack bioinformatics language. arXiv:2608.13029, 2026. https://doi.org/10.48550/arXiv.2608.13029
+
+## License
+
+GPL version 2 or later, like the original. The files in `assets/` are from the Circos distribution.
