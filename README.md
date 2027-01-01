@@ -25,7 +25,7 @@ can draw, 87 have the same SVG elements, coordinates and colors, after correctio
 original such as inverted transparency. The other seven differ for known reasons: more corrected bugs, or
 random numbers. PNG images are drawn from the SVG and not by GD, so they are similar but not identical.
 
-* [UPSTREAM_BUGS.md](UPSTREAM_BUGS.md): bugs of the original that are not reproduced
+* [UPSTREAM_BUGS.md](UPSTREAM_BUGS.md): bugs of the original, most of them not reproduced
 * [DEVIATIONS.md](DEVIATIONS.md): other differences, and limits
 
 ## Features
