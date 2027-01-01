@@ -16,7 +16,7 @@ include = [
     "README.md",
     "DEVIATIONS.md",
     "UPSTREAM_BUGS.md",
-    "LICENSE",
+    "/LICENSE",
 ]
 
 [features]
