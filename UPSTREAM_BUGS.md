@@ -1127,9 +1127,12 @@ them would alter existing images.
 - Evidence: read
 - Location: lib/Circos.pm:1613-1617; lib/Circos/Heatmap.pm:177-242, rescale_mapping
 - Upstream: found in 0.69-10; latest checked: 0.69-10 (2026-12-29); reported: unknown
-- Port: reproduced
+- Port: fixed
 
-The rescaled limits are computed, but not used.
+The rescaled limits are computed, but not used. The port uses them for the colors of heatmaps, scatter
+plots and tiles. Patterns are not affected: upstream does not give the boundaries to them. With
+`color_mapping = 2` the first and the last color are only for values outside of the range, so
+boundaries for these have no effect.
 
 ### CIRCOS-B080: `pattern` of a tile is not drawn
 - Type: logic
@@ -1141,7 +1144,9 @@ The rescaled limits are computed, but not used.
 - Evidence: read
 - Location: lib/Circos.pm:3483-3632
 - Upstream: found in 0.69-10; latest checked: 0.69-10 (2026-12-29); reported: unknown
-- Port: reproduced
+- Port: fixed
+
+The pattern is looked up like that of a heatmap, but not given to `slice`. The port draws it.
 
 ### CIRCOS-B081: `scale_log_base` works opposite to its description in the tutorials
 - Type: docs
@@ -1153,11 +1158,17 @@ The rescaled limits are computed, but not used.
 - Evidence: read
 - Location: lib/Circos/Heatmap.pm:288-289, encode_mapping_region
 - Upstream: found in 0.69-10; latest checked: 0.69-10 (2026-12-29); reported: unknown
-- Port: reproduced
+- Port: fixed
 
 The color index is
 `n = N * f**scale_log_base`, not `N * f**(1/scale_log_base)`, so values above 1 give fewer colors to
 values close to `min`.
+
+The code is right, and only the text of the tutorials is wrong: the slides of the author's
+courses (Session 2, Data Tracks, EMBO course in Izmir, 2016) say that values below 1 give a
+"greater dynamic range of color for smaller values", and values above 1 for larger values, as the
+code does. The images of the tutorials could not be checked. The port computes the same as
+upstream, and describes it correctly (`encode_mapping` in `src/circos/heatmap.rs`).
 
 ### CIRCOS-B082: A two-line link whose second line is at `record_limit` is dropped
 - Type: logic
@@ -1169,6 +1180,9 @@ values close to `min`.
 - Evidence: read
 - Location: lib/Circos/IO.pm:416-421
 - Upstream: found in 0.69-10; latest checked: 0.69-10 (2026-12-29); reported: unknown
-- Port: reproduced
+- Port: fixed
 
 `record_limit` counts lines, not links, for such links.
+
+This is meant for a link of which only the first line was read. The port drops only such a link.
+The limit still counts lines, as upstream.

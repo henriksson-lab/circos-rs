@@ -227,6 +227,37 @@ fn colors_of_scatter_glyphs() {
 }
 
 #[test]
+fn color_mapping_boundaries_move_the_colors() {
+    for (kind, rest) in [("heatmap", ""), ("scatter", "glyph=circle"), ("tile", "")] {
+        let count = |boundaries: &str| {
+            let body = format!(
+                "<plots>\n<plot>\ntype={kind}\nfile=d.txt\nmin=0\nmax=4\nr0=0.5r\nr1=0.9r\n\
+                 color=010203,000000\n{rest}\n{boundaries}\n</plot>\n</plots>\n"
+            );
+            draw_text(&body).svg.matches("fill:rgb(1,2,3)").count()
+        };
+        // The values are 1 and 2; normally the second color starts at 2
+        assert_eq!(count(""), 1, "{kind}");
+        assert_eq!(count("color_mapping_boundaries=3.5:1"), 2, "{kind}");
+    }
+}
+
+#[test]
+fn tiles_have_patterns() {
+    let svg = |pattern: &str| {
+        let body = format!(
+            "<plots>\n<plot>\ntype=tile\nfile=d.txt\nmin=0\nmax=4\nr0=0.5r\nr1=0.9r\ncolor=red\n\
+             {pattern}\n</plot>\n</plots>\n"
+        );
+        draw_text(&body).svg
+    };
+    assert_eq!(svg("").matches("fill:url(").count(), 0);
+    assert_eq!(svg("pattern=hline").matches("fill:url(").count(), 2);
+    // By value, as for heatmaps
+    assert_eq!(svg("pattern=solid,hline").matches("fill:url(").count(), 1);
+}
+
+#[test]
 fn tick_blocks_with_the_same_spacing() {
     let tick = |rest: &str| {
         format!("<tick>\nspacing=10u\nchromosomes_display_default=no\n{rest}\n</tick>\n")

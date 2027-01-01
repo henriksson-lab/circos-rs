@@ -360,7 +360,10 @@ pub(crate) fn read_data_file(
         recnum += 1;
         if record_limit.truthy() && recnum as f64 >= record_limit.num() {
             if twoline {
-                hide_link_twoline.insert(id);
+                // Upstream drops the link also if this is its second line (CIRCOS-B082).
+                if links.get(&id).is_none_or(|ends| ends.len() != 2) {
+                    hide_link_twoline.insert(id);
+                }
             }
             break;
         }
@@ -629,6 +632,17 @@ mod tests {
             link("x a 1 2\ny a 3 4\nx b 5 6\ny c 7 8").unwrap(),
             "a:1:2 +b:5:6"
         );
+        // The limit counts lines; only a link that it splits is left out.
+        let text = "x a 1 2\nx b 5 6\ny a 3 4\ny b 7 8\nz a 5 6\nz b 1 2";
+        for (limit, want) in [
+            (1, ""),
+            (2, "a:1:2 +b:5:6"),
+            (3, "a:1:2 +b:5:6"),
+            (4, "a:1:2 +b:5:6 | a:3:4 +b:7:8"),
+        ] {
+            let options = V::hash_of([("record_limit", limit.into())]);
+            assert_eq!(read(text, "link", options).unwrap(), want, "{limit}");
+        }
         // One end is not in the karyotype.
         for text in ["y b 3 4\ny zz 1 2\n", "y zz 1 2\ny b 3 4\n"] {
             let text = format!("{text}x a 1 2\nx b 5 6");

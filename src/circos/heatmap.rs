@@ -67,6 +67,10 @@ struct Boundary {
 ///       1      0|01122...4455667|7               division at edges 1/2 of others
 ///       2      0|1  2  ... n-1 n|n+1             divided uniformly, 0,n+1 encode data extremes
 /// ```
+///
+/// With `base` (`scale_log_base`) the fraction `f` of the plot range has encoding
+/// `n * f**base`: below 1 small values get more of the encodings, above 1 large values do. The
+/// tutorials of Circos have it the other way around (CIRCOS-B081).
 pub(crate) fn encode_mapping(
     cx: &Ctx,
     plot_min: Option<f64>,
@@ -194,7 +198,13 @@ fn rescale_boundary_check(
 ///      |
 ///   x1' y1'
 /// ```
-fn rescale_mapping(cx: &Ctx, legend: &mut [Region], boundaries: &mut [Boundary], x0: f64, x1: f64) {
+fn rescale_mapping(
+    cx: &Ctx,
+    legend: &mut [Region],
+    boundaries: &mut Vec<Boundary>,
+    x0: f64,
+    x1: f64,
+) {
     for b in boundaries.iter_mut() {
         for l in legend.iter() {
             if let (Some(min), Some(max)) = (l.min, l.max)
@@ -204,6 +214,8 @@ fn rescale_mapping(cx: &Ctx, legend: &mut [Region], boundaries: &mut [Boundary],
             }
         }
     }
+    // Encodings only for values outside of the plot range have no region to move.
+    boundaries.retain(|b| b.from.is_some());
     for l in legend {
         // First and last elements of the legend are never rescaled.
         let (Some(min), Some(max)) = (l.min, l.max) else {
@@ -349,6 +361,14 @@ mod tests {
                 "c0:0:5 c0:5:15 c1:15:19.14 c2:19.14:22.32 c3:22.32:25 c3:25:0",
             ),
             (
+                [0.0, 16.0],
+                4,
+                0,
+                Some(0.5),
+                "",
+                "c0:0:0 c0:0:1 c1:1:4 c2:4:9 c3:9:16 c3:16:0",
+            ),
+            (
                 [0.0, 10.0],
                 3,
                 1,
@@ -364,6 +384,14 @@ mod tests {
                 None,
                 "2:1,7:3",
                 "c0:0:0 c0:0:1.333 c1:1.333:3.25 c2:3.25:5.75 c3:5.75:10 c3:10:0",
+            ),
+            (
+                [0.0, 10.0],
+                4,
+                2,
+                None,
+                "2:0,4:1",
+                "c0:0:0 c1:0:6 c2:6:10 c3:10:0",
             ),
             ([0.0, 10.0], 2, 3, None, "", "c0:0:0 c0:0:10 c1:10:0"),
         ];

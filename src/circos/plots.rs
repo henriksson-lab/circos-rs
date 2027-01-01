@@ -132,13 +132,20 @@ struct Mapping {
     value: V,
 }
 
-fn legend_from(mapping: &V) -> Vec<Mapping> {
+/// `rescaled`: use the limits adjusted to `color_mapping_boundaries`, which upstream computes
+/// but does not use (CIRCOS-B079).
+fn legend_from(mapping: &V, rescaled: bool) -> Vec<Mapping> {
+    let (min, max) = if rescaled {
+        ("min_remap", "max_remap")
+    } else {
+        ("min", "max")
+    };
     mapping
         .list()
         .iter()
         .map(|m| Mapping {
-            min: m.get("min").opt_num(),
-            max: m.get("max").opt_num(),
+            min: m.get(min).opt_num(),
+            max: m.get(max).opt_num(),
             value: m.get("value"),
         })
         .collect()
@@ -742,7 +749,7 @@ fn draw_track(cx: &Ctx, track: &V, track_default: &V, plotid: usize) -> Result<(
         let (min, max) = (plot_min.opt_num(), plot_max.opt_num());
         let mapping = encode_mapping(cx, min, max, &colors, &color_mapping, base, &boundaries)?;
         report_mapping(cx, &mapping, &track.get("id"));
-        legend_color = legend_from(&mapping);
+        legend_color = legend_from(&mapping, boundaries.truthy());
         if track_type.contains("scatter")
             && let Some(fill) = p.fill_before_color()
         {
@@ -750,7 +757,7 @@ fn draw_track(cx: &Ctx, track: &V, track_default: &V, plotid: usize) -> Result<(
             if !fills.is_empty() && fills.iter().all(|c| is_color(cx, &c.str())) {
                 let mapping =
                     encode_mapping(cx, min, max, &fills, &color_mapping, base, &boundaries)?;
-                legend_fill = Some(legend_from(&mapping));
+                legend_fill = Some(legend_from(&mapping, boundaries.truthy()));
             }
         }
         let patterns = p.get("pattern");
@@ -759,7 +766,7 @@ fn draw_track(cx: &Ctx, track: &V, track_default: &V, plotid: usize) -> Result<(
             let patterns: Vec<V> = patterns.str().split(',').map(V::from).collect();
             let mapping = encode_mapping(cx, min, max, &patterns, &method, base, &V::Undef)?;
             report_mapping(cx, &mapping, &track.get("id"));
-            legend_pattern = legend_from(&mapping);
+            legend_pattern = legend_from(&mapping, false);
         }
     }
 
@@ -1856,6 +1863,8 @@ impl Plot<'_> {
                 url: self.url(pt)?,
                 attr: p.svg(datum),
                 fillcolor: color,
+                // Upstream does not draw it (CIRCOS-B080)
+                pattern,
                 ..Default::default()
             },
         )
