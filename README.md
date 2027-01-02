@@ -4,7 +4,7 @@ A pure Rust implementation of [Circos](http://circos.ca/), the circular data vis
 
 * 2026-12-29: Version 0.2.0. Translated again from Circos 0.69-10 (was 0.52), with a new API. The license is now GPL, as upstream
 * 2026-08-01: CI added, benchmarks updated
-* 2026-05-16: New audit round. More testing needed but possibly complete. Be vigilant for translation bugs
+* 2026-05-16: New audit round (of the earlier translation from 0.52)
 
 ## This is an LLM-mediated faithful translation, not the original code
 
